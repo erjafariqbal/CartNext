@@ -1,41 +1,35 @@
+import { Link } from 'react-router-dom';
+
 export default function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300 mt-12">
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-4 gap-8 mb-8">
-          <div>
-            <h3 className="text-white font-bold mb-4">MyEcommerce</h3>
-            <p className="text-sm">Your one-stop shop for everything you need.</p>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-4">Quick Links</h4>
-            <ul className="text-sm space-y-2">
-              <li><a href="/" className="hover:text-white">Home</a></li>
-              <li><a href="/products" className="hover:text-white">Products</a></li>
-              <li><a href="#" className="hover:text-white">About Us</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-4">Support</h4>
-            <ul className="text-sm space-y-2">
-              <li><a href="#" className="hover:text-white">Contact Us</a></li>
-              <li><a href="#" className="hover:text-white">FAQ</a></li>
-              <li><a href="#" className="hover:text-white">Shipping Info</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="text-white font-bold mb-4">Legal</h4>
-            <ul className="text-sm space-y-2">
-              <li><a href="#" className="hover:text-white">Privacy Policy</a></li>
-              <li><a href="#" className="hover:text-white">Terms of Service</a></li>
-              <li><a href="#" className="hover:text-white">Returns</a></li>
-            </ul>
-          </div>
+    <footer className="mt-10 bg-slate-900 text-slate-300">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-4">
+        <div>
+          <p className="text-lg font-extrabold text-white">Cart<span className="text-coral-400">Nest</span></p>
+          <p className="mt-2 text-xs leading-relaxed text-slate-400">A demo marketplace for local testing. Products, brands and reviews are fictional. No real orders, deliveries or payments.</p>
         </div>
-        <div className="border-t border-gray-800 pt-8 text-center text-sm">
-          <p>&copy; 2024 MyEcommerce. All rights reserved.</p>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Shop</p>
+          <ul className="space-y-1.5">
+            <li><Link to="/products?category=mobiles" className="hover:text-white">Mobiles</Link></li>
+            <li><Link to="/products?category=fashion" className="hover:text-white">Fashion</Link></li>
+            <li><Link to="/products?sort=discount" className="hover:text-white">Top deals</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Your account</p>
+          <ul className="space-y-1.5">
+            <li><Link to="/orders" className="hover:text-white">Orders</Link></li>
+            <li><Link to="/wishlist" className="hover:text-white">Wishlist</Link></li>
+            <li><Link to="/account?tab=coupons" className="hover:text-white">Coupons</Link></li>
+          </ul>
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase text-slate-500">Payments</p>
+          <p className="text-xs text-slate-400">Online payments run in Cashfree <b>sandbox</b> mode. Use Cashfree test cards or UPI test IDs only.</p>
         </div>
       </div>
+      <p className="border-t border-slate-800 py-4 text-center text-xs text-slate-500">Product photos from Unsplash (Unsplash License). See IMAGE_CREDITS.md.</p>
     </footer>
   );
 }

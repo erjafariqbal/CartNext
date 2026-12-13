@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { wishlistAPI } from './api.js';
 
 export const useAuthStore = create((set) => ({
   user: null,
@@ -10,85 +9,33 @@ export const useAuthStore = create((set) => ({
   },
   logout: () => {
     localStorage.removeItem('token');
-    useCartStore.getState().clearCart();
-    useWishlistStore.getState().setItems([]);
+    useCartStore.getState().reset();
+    useWishlistStore.getState().setIds([]);
     set({ token: null, user: null });
   },
   setUser: (user) => set({ user }),
 }));
 
-export const useCartStore = create((set, get) => ({
-  items: [],
-  total: 0,
-  setItems: (items, total) => set({ items, total }),
-  addItem: (product, quantity) => {
-    const { items } = get();
-    const existing = items.find(item => item.product_id === product.id);
-
-    if (existing) {
-      const updated = items.map(item =>
-        item.product_id === product.id
-          ? { ...item, quantity: item.quantity + quantity }
-          : item
-      );
-      set({ items: updated });
-    } else {
-      set({ items: [...items, { ...product, product_id: product.id, quantity }] });
-    }
-  },
-  removeItem: (productId) => {
-    const { items } = get();
-    set({ items: items.filter(item => item.product_id !== productId) });
-  },
-  updateQuantity: (productId, quantity) => {
-    const { items } = get();
-    if (quantity <= 0) {
-      set({ items: items.filter(item => item.product_id !== productId) });
-    } else {
-      set({
-        items: items.map(item =>
-          item.product_id === productId ? { ...item, quantity } : item
-        )
-      });
-    }
-  },
-  clearCart: () => set({ items: [], total: 0 }),
+// Holds the server's cart summary (lines, totals). The server is the source of truth.
+export const useCartStore = create((set) => ({
+  cart: null,
+  setCart: (cart) => set({ cart }),
+  reset: () => set({ cart: null }),
 }));
 
 export const useWishlistStore = create((set, get) => ({
-  items: [],
-  isInWishlist: (productId) => {
-    const { items } = get();
-    return items.some(item => item.id === productId);
-  },
-  setItems: (items) => set({ items }),
-  addItem: (product) => {
-    const { items } = get();
-    if (!items.find(item => item.id === product.id)) {
-      set({ items: [...items, product] });
-      wishlistAPI.addToWishlist(product.id).catch(() => set({ items }));
-    }
-  },
-  removeItem: (productId) => {
-    const { items } = get();
-    set({ items: items.filter(item => item.id !== productId) });
-    wishlistAPI.removeFromWishlist(productId).catch(() => set({ items }));
-  },
+  ids: [],
+  setIds: (ids) => set({ ids }),
+  has: (id) => get().ids.includes(id),
 }));
 
-export const useProductStore = create((set) => ({
-  products: [],
-  loading: false,
-  filters: {
-    category: null,
-    search: '',
-    minPrice: 0,
-    maxPrice: 100000,
-    sort: 'rating',
+let toastId = 0;
+export const useToastStore = create((set, get) => ({
+  toasts: [],
+  push: (text, tone = 'info') => {
+    const id = ++toastId;
+    set({ toasts: [...get().toasts, { id, text, tone }] });
+    setTimeout(() => set({ toasts: get().toasts.filter((t) => t.id !== id) }), 3500);
   },
-  setProducts: (products) => set({ products }),
-  setLoading: (loading) => set({ loading }),
-  setFilters: (filters) => set((state) => ({
-    filters: { ...state.filters, ...filters }
-  })),
 }));
+export const toast = (text, tone) => useToastStore.getState().push(text, tone);

@@ -1,112 +1,50 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { authAPI } from '../api.js';
 import { useAuthStore } from '../store.js';
+import { errorText } from '../format.js';
+import { AuthShell } from './Login.jsx';
 
 export default function Register() {
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [f, setF] = useState({ name: '', email: '', phone: '', password: '', confirm: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
-  const login = useAuthStore((state) => state.login);
+  const location = useLocation();
+  const login = useAuthStore((s) => s.login);
+  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
-  const handleSubmit = async (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     setError('');
-
-    if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
+    if (f.password !== f.confirm) return setError('Passwords do not match');
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,72}$/.test(f.password)) return setError('Password needs 8+ characters with at least one letter and one number');
     setLoading(true);
-
     try {
-      const res = await authAPI.register(email, password, name);
-      login(res.data.token, res.data.user);
-      navigate('/');
+      const { data } = await authAPI.register({ name: f.name, email: f.email, password: f.password, ...(f.phone ? { phone: f.phone } : {}) });
+      login(data.token, data.user);
+      const from = typeof location.state?.from === 'string' && location.state.from.startsWith('/') && !location.state.from.startsWith('//') ? location.state.from : '/';
+      navigate(from, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.error || 'Registration failed');
+      setError(errorText(err, 'Sign up failed'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="max-w-md mx-auto py-12">
-      <div className="card p-8">
-        <h1 className="text-3xl font-bold mb-6 text-center">Create Account</h1>
-
-        {error && (
-          <div className="bg-red-100 text-red-700 p-4 rounded-lg mb-4">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Full Name</label>
-            <input
-              type="text"
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2">Email</label>
-            <input
-              type="email"
-              className="input"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2">Password</label>
-            <input
-              type="password"
-              className="input"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium mb-2">Confirm Password</label>
-            <input
-              type="password"
-              className="input"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full btn btn-primary disabled:opacity-50"
-          >
-            {loading ? 'Creating Account...' : 'Sign Up'}
-          </button>
-        </form>
-
-        <p className="text-center mt-6 text-gray-600">
-          Already have an account?{' '}
-          <Link to="/login" className="text-blue-600 hover:underline font-bold">
-            Login
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell title="Looks like you're new here!" text="Sign up to start shopping. Use code WELCOME10 on your first order.">
+      <form onSubmit={submit} className="space-y-3">
+        <div><label className="label" htmlFor="name">Full name</label><input id="name" className="input" required maxLength={60} autoComplete="name" value={f.name} onChange={set('name')} /></div>
+        <div><label className="label" htmlFor="remail">Email</label><input id="remail" className="input" type="email" required autoComplete="email" value={f.email} onChange={set('email')} /></div>
+        <div><label className="label" htmlFor="phone">Mobile number (optional)</label><input id="phone" className="input" inputMode="numeric" maxLength={10} value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, '') })} /></div>
+        <div><label className="label" htmlFor="rpass">Password</label><input id="rpass" className="input" type="password" required autoComplete="new-password" value={f.password} onChange={set('password')} /></div>
+        <div><label className="label" htmlFor="rconfirm">Confirm password</label><input id="rconfirm" className="input" type="password" required autoComplete="new-password" value={f.confirm} onChange={set('confirm')} /></div>
+        <p className="text-xs text-slate-500">At least 8 characters, with a letter and a number.</p>
+        {error && <p className="rounded bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+        <button disabled={loading} className="btn-coral w-full py-3">{loading ? 'Creating account…' : 'Continue'}</button>
+        <p className="text-center text-sm">Existing user? <Link to="/login" state={location.state} className="font-semibold text-brand-700">Log in</Link></p>
+      </form>
+    </AuthShell>
   );
 }

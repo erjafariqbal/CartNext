@@ -1,91 +1,68 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { Heart, ShoppingCart, Star } from 'lucide-react';
-import { useAuthStore, useWishlistStore } from '../store.js';
+import { Link } from 'react-router-dom';
+import { Heart, ShoppingCart, Zap } from 'lucide-react';
+import { useWishlistStore } from '../store.js';
 import useShop from '../useShop.js';
+import { img } from '../format.js';
+import { Assured, Img, Price, Rating, StockNote } from './ui.jsx';
 
-export default function ProductCard({ product }) {
-  const { isInWishlist, addItem, removeItem } = useWishlistStore();
-  const inWishlist = isInWishlist(product.id);
-  const token = useAuthStore((state) => state.token);
-  const navigate = useNavigate();
-  const { goToCart, buyNow } = useShop();
+export default function ProductCard({ product, compact }) {
+  const inWishlist = useWishlistStore((s) => s.ids.includes(product.id));
+  const { goToCart, buyNow, toggleWishlist } = useShop();
+  const out = product.stock === 0;
 
-  const handleWishlistToggle = (e) => {
-    e.preventDefault();
-    if (!token) {
-      navigate('/login');
-    } else if (inWishlist) {
-      removeItem(product.id);
-    } else {
-      addItem(product);
-    }
-  };
-
-  const discount = product.original_price
-    ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
-    : 0;
+  const act = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };
 
   return (
-    <Link to={`/product/${product.id}`}>
-      <div className="card overflow-hidden">
-        <div className="relative overflow-hidden bg-gray-100 h-64">
-          <img
-            src={product.image_url}
-            alt={product.name}
-            className="w-full h-full object-cover hover:scale-110 transition-transform duration-300"
-          />
-          {discount > 0 && (
-            <div className="absolute top-3 right-3 bg-red-600 text-white px-3 py-1 rounded-md text-sm font-bold">
-              -{discount}%
-            </div>
-          )}
-          <button
-            onClick={handleWishlistToggle}
-            className="absolute top-3 left-3 bg-white rounded-full p-2 hover:bg-gray-100"
-          >
-            <Heart
-              size={20}
-              fill={inWishlist ? 'currentColor' : 'none'}
-              className={inWishlist ? 'text-red-600' : 'text-gray-600'}
-            />
-          </button>
+    <Link to={`/product/${product.id}`} className="group relative flex flex-col rounded-lg bg-white p-3 transition hover:shadow-lg">
+      <button onClick={act(() => toggleWishlist(product.id))} aria-label={inWishlist ? 'Remove from wishlist' : 'Add to wishlist'}
+        className="absolute right-3 top-3 z-10 rounded-full bg-white/90 p-1.5 shadow">
+        <Heart size={18} className={inWishlist ? 'fill-coral-500 text-coral-500' : 'text-slate-400'} />
+      </button>
+      <div className="relative aspect-square overflow-hidden rounded-md bg-slate-50">
+        <Img src={img(product.image, 400)} alt={product.name}
+          className={`h-full w-full object-cover transition duration-300 group-hover:scale-105 ${out ? 'opacity-50 grayscale' : ''}`} />
+        {out && <span className="absolute inset-x-0 bottom-3 mx-auto w-fit rounded bg-white px-3 py-1 text-xs font-bold text-red-600 shadow">OUT OF STOCK</span>}
+      </div>
+      <div className="mt-3 flex flex-1 flex-col gap-1.5">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-400">{product.brand}</p>
+        <h3 className="line-clamp-2 text-sm font-medium text-slate-800 group-hover:text-brand-700">{product.name}</h3>
+        <div className="flex items-center gap-2">
+          <Rating value={product.rating} count={product.rating_count} small />
+          {product.assured && <Assured />}
         </div>
-        <div className="p-4">
-          <h3 className="font-bold text-gray-800 mb-2 line-clamp-2 h-14">
-            {product.name}
-          </h3>
-          <div className="flex items-center gap-2 mb-3">
-            <div className="flex items-center gap-1">
-              <Star size={16} fill="currentColor" className="text-yellow-400" />
-              <span className="text-sm font-medium">{product.rating}</span>
-            </div>
-            <span className="text-xs text-gray-500">({product.reviews})</span>
-          </div>
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-xl font-bold text-gray-900">₹{product.price}</span>
-            {product.original_price && (
-              <span className="text-sm text-gray-500 line-through">
-                ₹{product.original_price}
-              </span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={(e) => { e.preventDefault(); goToCart(product.id); }}
-              className="flex-1 btn btn-outline flex items-center justify-center gap-2 px-2"
-            >
-              <ShoppingCart size={18} />
-              Add to Cart
+        <Price price={product.price} mrp={product.mrp} />
+        {product.stock <= 5 && <StockNote stock={product.stock} />}
+        {!compact && (
+          <div className="mt-auto grid grid-cols-1 gap-2 pt-2 sm:grid-cols-2">
+            <button disabled={out} onClick={act(() => goToCart(product.id))} className="btn-outline whitespace-nowrap px-2 py-2 text-xs">
+              <ShoppingCart size={14} /> Add to Cart
             </button>
-            <button
-              onClick={(e) => { e.preventDefault(); buyNow(product.id); }}
-              className="flex-1 btn btn-primary px-2"
-            >
-              Buy Now
+            <button disabled={out} onClick={act(() => buyNow(product.id))} className="btn-coral whitespace-nowrap px-2 py-2 text-xs">
+              <Zap size={14} /> Buy Now
             </button>
           </div>
-        </div>
+        )}
       </div>
     </Link>
+  );
+}
+
+export function ProductRail({ title, subtitle, products, to }) {
+  if (!products?.length) return null;
+  return (
+    <section className="panel p-4">
+      <div className="mb-3 flex items-end justify-between">
+        <div>
+          <h2 className="text-lg font-semibold">{title}</h2>
+          {subtitle && <p className="text-xs text-slate-500">{subtitle}</p>}
+        </div>
+        {to && <Link to={to} className="btn-primary px-3 py-1.5 text-xs">View all</Link>}
+      </div>
+      <div className="scrollbar-none -mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
+        {products.map((p) => (
+          <div key={p.id} className="w-52 shrink-0 snap-start"><ProductCard product={p} compact /></div>
+        ))}
+      </div>
+    </section>
   );
 }

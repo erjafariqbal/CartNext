@@ -1,13 +1,10 @@
-import { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { authAPI, cartAPI, productsAPI, wishlistAPI } from './api.js';
 import { useAuthStore, useCartStore, useWishlistStore } from './store.js';
-import { authAPI, cartAPI, wishlistAPI } from './api.js';
-
-// Layout
 import Header from './components/Header';
 import Footer from './components/Footer';
-
-// Pages
+import { Toasts } from './components/ui.jsx';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -16,60 +13,69 @@ import ProductDetail from './pages/ProductDetail';
 import Cart from './pages/Cart';
 import Wishlist from './pages/Wishlist';
 import Checkout from './pages/Checkout';
-import Orders from './pages/Orders';
+import Orders, { OrderDetail } from './pages/Orders';
 import Profile from './pages/Profile';
 import PaymentConfirmation from './pages/PaymentConfirmation';
 
 function ProtectedRoute({ children }) {
-  const token = useAuthStore((state) => state.token);
-  return token ? children : <Navigate to="/login" />;
+  const token = useAuthStore((s) => s.token);
+  const location = useLocation();
+  return token ? children : <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return null;
+}
+
+function NotFound() {
+  return <div className="mx-auto max-w-7xl px-4 py-20 text-center"><h1 className="text-2xl font-semibold">Page not found</h1></div>;
 }
 
 export default function App() {
-  const token = useAuthStore((state) => state.token);
-  const setUser = useAuthStore((state) => state.setUser);
-  const login = useAuthStore((state) => state.login);
+  const token = useAuthStore((s) => s.token);
+  const [categories, setCategories] = useState([]);
 
   useEffect(() => {
-    if (token && !useAuthStore.getState().user) {
-      authAPI.getProfile()
-        .then((res) => setUser(res.data))
-        .catch(() => {
-          useAuthStore.getState().logout();
-        });
-    }
-  }, [token, setUser]);
+    productsAPI.categories().then(({ data }) => setCategories(data)).catch(() => {});
+  }, []);
 
+  // After login (or on reload with a saved token) load the profile, cart and wishlist.
   useEffect(() => {
     if (!token) return;
-    cartAPI.getCart()
-      .then(({ data }) => useCartStore.getState().setItems(data.items, data.total))
-      .catch(() => {});
-    wishlistAPI.getWishlist()
-      .then(({ data }) => useWishlistStore.getState().setItems(data.items))
-      .catch(() => {});
+    authAPI.profile().then(({ data }) => useAuthStore.getState().setUser(data)).catch(() => {});
+    cartAPI.get().then(({ data }) => useCartStore.getState().setCart(data)).catch(() => {});
+    wishlistAPI.get().then(({ data }) => useWishlistStore.getState().setIds(data.map((p) => p.id))).catch(() => {});
   }, [token]);
+
+  const guard = (el) => <ProtectedRoute>{el}</ProtectedRoute>;
 
   return (
     <Router>
-      <div className="flex flex-col min-h-screen bg-gray-50">
-        <Header />
+      <ScrollToTop />
+      <div className="flex min-h-screen flex-col">
+        <Header categories={categories} />
         <main className="flex-1">
           <Routes>
-            <Route path="/" element={<Home />} />
+            <Route path="/" element={<Home categories={categories} />} />
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
-            <Route path="/products" element={<Products />} />
+            <Route path="/products" element={<Products categories={categories} />} />
             <Route path="/product/:id" element={<ProductDetail />} />
-            <Route path="/cart" element={<ProtectedRoute><Cart /></ProtectedRoute>} />
-            <Route path="/wishlist" element={<ProtectedRoute><Wishlist /></ProtectedRoute>} />
-            <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
-            <Route path="/orders" element={<ProtectedRoute><Orders /></ProtectedRoute>} />
-            <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-            <Route path="/payment-confirmation" element={<ProtectedRoute><PaymentConfirmation /></ProtectedRoute>} />
+            <Route path="/cart" element={guard(<Cart />)} />
+            <Route path="/wishlist" element={guard(<Wishlist />)} />
+            <Route path="/checkout" element={guard(<Checkout />)} />
+            <Route path="/orders" element={guard(<Orders />)} />
+            <Route path="/orders/:orderId" element={guard(<OrderDetail />)} />
+            <Route path="/account" element={guard(<Profile />)} />
+            <Route path="/profile" element={<Navigate to="/account" replace />} />
+            <Route path="/order-confirmation" element={guard(<PaymentConfirmation />)} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
         <Footer />
+        <Toasts />
       </div>
     </Router>
   );

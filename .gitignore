@@ -12,3 +12,6 @@ build/
 *.swp
 *.swo
 *~
+
+# Local SQLite database
+server/data/

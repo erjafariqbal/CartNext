@@ -1,130 +1,87 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { CheckCircle, AlertCircle } from 'lucide-react';
-import { ordersAPI } from '../api.js';
-import { useCartStore } from '../store.js';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Clock, XCircle } from 'lucide-react';
+import { cartAPI, ordersAPI, paymentAPI } from '../api.js';
+import { toast, useCartStore } from '../store.js';
+import { date, errorText, img, inr } from '../format.js';
+import { Img, Spinner } from '../components/ui.jsx';
 
+// Order confirmation. For online payments the server checks the result with Cashfree before showing success.
 export default function PaymentConfirmation() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const clearCart = useCartStore((state) => state.clearCart);
+  const [params] = useSearchParams();
+  const orderId = params.get('order_id') || '';
   const [order, setOrder] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const navigate = useNavigate();
 
-  const orderId = location.state?.orderId;
+  const refresh = async () => {
+    try {
+      const { data } = await ordersAPI.get(orderId);
+      const o = data.payment_method === 'CASHFREE' && data.status === 'PENDING_PAYMENT' ? (await paymentAPI.verify(orderId)).data : data;
+      setOrder(o);
+      cartAPI.get().then(({ data }) => useCartStore.getState().setCart(data)).catch(() => {});
+    } catch (err) {
+      setError(errorText(err, 'Could not load this order'));
+    }
+  };
 
   useEffect(() => {
-    if (!orderId) {
+    if (!/^ORD[A-Z0-9]{10,20}$/.test(orderId)) { setError('Invalid order link'); return; }
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderId]);
+
+  const cancel = async () => {
+    try {
+      await ordersAPI.cancel(orderId);
+      toast('Order cancelled. Items are still in your cart.');
       navigate('/cart');
-      return;
+    } catch (err) {
+      toast(errorText(err), 'error');
     }
+  };
 
-    const fetchOrder = async () => {
-      try {
-        const res = await ordersAPI.getOrder(orderId);
-        setOrder(res.data);
-        clearCart();
-      } catch (error) {
-        console.error('Failed to fetch order:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  if (error) return <div className="mx-auto max-w-xl px-4 py-20 text-center text-slate-600">{error}</div>;
+  if (!order) return <Spinner label="Confirming your payment…" />;
 
-    fetchOrder();
-  }, [orderId, navigate, clearCart]);
-
-  if (loading) {
-    return <div className="text-center py-12">Processing your order...</div>;
-  }
-
-  if (!order) {
-    return <div className="text-center py-12">Order not found</div>;
-  }
+  const ok = order.status === 'CONFIRMED';
+  const pending = order.status === 'PENDING_PAYMENT';
+  const eta = new Date(new Date(order.created_at.replace(' ', 'T') + 'Z').getTime() + 4 * 86400000).toISOString();
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-12">
-      <div className="card p-8 text-center">
-        <div className="flex justify-center mb-6">
-          <CheckCircle size={64} className="text-green-600" />
-        </div>
-
-        <h1 className="text-3xl font-bold mb-2">Order Confirmed!</h1>
-        <p className="text-gray-600 mb-6">Thank you for your purchase</p>
-
-        <div className="bg-gray-50 p-6 rounded-lg mb-8">
-          <div className="mb-4">
-            <label className="text-sm text-gray-600">Order ID</label>
-            <p className="text-lg font-bold">{order.id}</p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 mb-4">
-            <div>
-              <label className="text-sm text-gray-600">Order Date</label>
-              <p className="font-semibold">
-                {new Date(order.created_at).toLocaleDateString()}
-              </p>
-            </div>
-            <div>
-              <label className="text-sm text-gray-600">Order Total</label>
-              <p className="font-semibold">₹{order.total_amount}</p>
-            </div>
-          </div>
-
-          <div>
-            <label className="text-sm text-gray-600">Status</label>
-            <span className="inline-block mt-2 px-4 py-2 rounded-full bg-green-100 text-green-800 font-medium">
-              {order.status.charAt(0).toUpperCase() + order.status.slice(1)}
-            </span>
-          </div>
-        </div>
-
-        {order.items && order.items.length > 0 && (
-          <div className="mb-8">
-            <h2 className="text-xl font-bold mb-4 text-left">Order Items</h2>
-            <div className="space-y-2 text-left">
-              {order.items.map((item) => (
-                <div key={item.id} className="flex justify-between py-2 border-b">
-                  <div>
-                    <p className="font-medium">{item.name}</p>
-                    <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
-                  </div>
-                  <p className="font-semibold">₹{item.price * item.quantity}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <div className="bg-blue-50 p-4 rounded-lg mb-8 text-left">
-          <div className="flex gap-3">
-            <AlertCircle size={20} className="text-blue-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold text-blue-900">What's Next?</p>
-              <ul className="text-sm text-blue-800 mt-2 space-y-1">
-                <li>✓ Order confirmation sent to your email</li>
-                <li>✓ Your order will be shipped soon</li>
-                <li>✓ Track your order in "My Orders"</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex gap-4">
-          <button
-            onClick={() => navigate('/orders')}
-            className="flex-1 btn btn-primary"
-          >
-            View My Orders
-          </button>
-          <button
-            onClick={() => navigate('/products')}
-            className="flex-1 btn btn-secondary"
-          >
-            Continue Shopping
-          </button>
+    <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+      <div className="panel flex flex-col items-center gap-2 px-6 py-10 text-center">
+        {ok && <CheckCircle2 size={64} className="text-green-600" />}
+        {pending && <Clock size={64} className="text-amber-500" />}
+        {!ok && !pending && <XCircle size={64} className="text-red-500" />}
+        <h1 className="text-2xl font-semibold">
+          {ok ? 'Order placed successfully!' : pending ? 'Payment not completed yet' : order.status === 'CANCELLED' ? 'Order cancelled' : 'Payment failed'}
+        </h1>
+        <p className="text-sm text-slate-500">Order ID <b className="text-slate-800">{order.id}</b></p>
+        {ok && <p className="text-sm text-slate-600">{order.payment_method === 'COD' ? `Pay ${inr(order.total)} on delivery.` : `Paid ${inr(order.total)} via Cashfree (sandbox).`} Expected delivery by <b>{date(eta, { weekday: 'short', day: 'numeric', month: 'short' })}</b>.</p>}
+        {pending && <p className="max-w-md text-sm text-slate-600">We have not received confirmation from Cashfree. If you completed the payment, check again in a moment. Otherwise, cancel and try again; items are still in your cart.</p>}
+        {order.status === 'PAYMENT_FAILED' && <p className="max-w-md text-sm text-slate-600">{order.events.at(-1)?.note}. No money was taken. Your items are still in your cart.</p>}
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
+          {pending && <button onClick={refresh} className="btn-primary">Check again</button>}
+          {pending && <button onClick={cancel} className="btn-outline">Cancel & return to cart</button>}
+          {order.status === 'PAYMENT_FAILED' && <Link to="/checkout" className="btn-coral">Retry payment</Link>}
+          {ok && <Link to={`/orders/${order.id}`} className="btn-primary">View order details</Link>}
+          <Link to="/products" className="btn-outline">Continue shopping</Link>
         </div>
       </div>
+
+      <div className="panel">
+        <p className="border-b px-5 py-3 font-semibold">Items in this order</p>
+        {order.items.map((it) => (
+          <div key={it.product_id} className="flex items-center gap-4 border-b px-5 py-3 last:border-0">
+            <Img src={img(it.image, 100)} alt={it.name} className="h-14 w-14 rounded object-cover" />
+            <p className="flex-1 text-sm">{it.name} <span className="text-slate-500">× {it.quantity}</span></p>
+            <p className="text-sm font-semibold">{inr(it.price * it.quantity)}</p>
+          </div>
+        ))}
+        <div className="flex justify-between border-t px-5 py-3 font-semibold"><span>Total</span><span>{inr(order.total)}</span></div>
+      </div>
+      <p className="text-center text-xs text-slate-400">This is a test store. No email or SMS confirmation is sent.</p>
     </div>
   );
 }

@@ -1,80 +1,78 @@
 import axios from 'axios';
 import { useAuthStore } from './store.js';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
-
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  }
-});
+// Requests go through the Vite proxy (/api -> http://localhost:5001), so the browser never needs CORS.
+const api = axios.create({ baseURL: import.meta.env.VITE_API_URL || '/api', timeout: 20000 });
 
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().token;
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
-// Auth API
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    // Expired or revoked session: sign out locally so the UI does not get stuck.
+    if (err.response?.status === 401 && useAuthStore.getState().token && !err.config.url.startsWith('/auth/login')) {
+      useAuthStore.getState().logout();
+    }
+    return Promise.reject(err);
+  }
+);
+
 export const authAPI = {
-  register: (email, password, name) =>
-    api.post('/auth/register', { email, password, name }),
-  login: (email, password) =>
-    api.post('/auth/login', { email, password }),
-  getProfile: () => api.get('/auth/profile'),
+  register: (data) => api.post('/auth/register', data),
+  login: (email, password) => api.post('/auth/login', { email, password }),
+  profile: () => api.get('/auth/profile'),
   updateProfile: (data) => api.put('/auth/profile', data),
+  changePassword: (data) => api.put('/auth/password', data),
+  logoutAll: () => api.post('/auth/logout-all'),
 };
 
-// Products API
 export const productsAPI = {
-  getCategories: () => api.get('/products/categories'),
-  getProducts: (params) => api.get('/products', { params }),
-  getProduct: (id) => api.get(`/products/${id}`),
-  addReview: (productId, data) => api.post(`/products/${productId}/review`, data),
+  categories: () => api.get('/products/categories'),
+  list: (params) => api.get('/products', { params }),
+  home: () => api.get('/products/home'),
+  suggest: (q) => api.get('/products/suggest', { params: { q } }),
+  get: (id) => api.get(`/products/${id}`),
+  delivery: (id, pincode) => api.get(`/products/${id}/delivery`, { params: { pincode } }),
+  review: (id, data) => api.post(`/products/${id}/reviews`, data),
 };
 
-// Cart API
 export const cartAPI = {
-  getCart: () => api.get('/cart'),
-  addToCart: (productId, quantity) =>
-    api.post('/cart/add', { productId, quantity }),
-  updateCartItem: (itemId, quantity) =>
-    api.put(`/cart/${itemId}`, { quantity }),
-  removeFromCart: (itemId) => api.delete(`/cart/${itemId}`),
-  clearCart: () => api.delete('/cart'),
+  get: (coupon) => api.get('/cart', { params: coupon ? { coupon } : {} }),
+  add: (productId, quantity = 1) => api.post('/cart', { productId, quantity }),
+  update: (productId, data) => api.patch(`/cart/${productId}`, data),
+  remove: (productId) => api.delete(`/cart/${productId}`),
 };
 
-// Wishlist API
 export const wishlistAPI = {
-  getWishlist: () => api.get('/wishlist'),
-  addToWishlist: (productId) =>
-    api.post('/wishlist/add', { productId }),
-  removeFromWishlist: (productId) =>
-    api.delete(`/wishlist/${productId}`),
-  checkWishlist: (productId) =>
-    api.get(`/wishlist/check/${productId}`),
+  get: () => api.get('/wishlist'),
+  add: (productId) => api.post('/wishlist', { productId }),
+  remove: (productId) => api.delete(`/wishlist/${productId}`),
 };
 
-// Orders API
+export const addressAPI = {
+  list: () => api.get('/addresses'),
+  create: (data) => api.post('/addresses', data),
+  update: (id, data) => api.put(`/addresses/${id}`, data),
+  remove: (id) => api.delete(`/addresses/${id}`),
+  makeDefault: (id) => api.post(`/addresses/${id}/default`),
+};
+
+export const couponAPI = { list: () => api.get('/coupons') };
+
 export const ordersAPI = {
-  getOrders: () => api.get('/orders'),
-  getOrder: (orderId) => api.get(`/orders/${orderId}`),
-  createOrder: (data) => api.post('/orders/create', data),
-  updateOrderStatus: (orderId, status) =>
-    api.put(`/orders/${orderId}/status`, { status }),
+  list: () => api.get('/orders'),
+  get: (id) => api.get(`/orders/${id}`),
+  place: (data) => api.post('/orders', data),
+  cancel: (id) => api.post(`/orders/${id}/cancel`),
 };
 
-// Payment API
 export const paymentAPI = {
-  createPaymentIntent: (orderId, amount) =>
-    api.post('/payment/create-intent', { orderId, amount }),
-  confirmPayment: (orderId, paymentIntentId) =>
-    api.post('/payment/confirm', { orderId, paymentIntentId }),
-  getPaymentStatus: (orderId) =>
-    api.get(`/payment/${orderId}`),
+  config: () => api.get('/payments/config'),
+  verify: (orderId) => api.post('/payments/verify', { orderId }),
 };
 
 export default api;

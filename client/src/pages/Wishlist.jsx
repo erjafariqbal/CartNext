@@ -1,67 +1,53 @@
-import { useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Trash2, ArrowLeft } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Heart, Trash2 } from 'lucide-react';
 import { wishlistAPI } from '../api.js';
-import { useWishlistStore } from '../store.js';
-import ProductCard from '../components/ProductCard';
+import { toast, useWishlistStore } from '../store.js';
+import useShop from '../useShop.js';
+import { img } from '../format.js';
+import { Empty, Img, Price, Rating, Spinner, StockNote } from '../components/ui.jsx';
 
 export default function Wishlist() {
-  const navigate = useNavigate();
-  const { items, setItems, removeItem } = useWishlistStore();
+  const [items, setItems] = useState(null);
+  const { goToCart } = useShop();
 
   useEffect(() => {
-    const fetchWishlist = async () => {
-      try {
-        const res = await wishlistAPI.getWishlist();
-        setItems(res.data.items);
-      } catch (error) {
-        console.error('Failed to fetch wishlist:', error);
-      }
-    };
+    wishlistAPI.get().then(({ data }) => { setItems(data); useWishlistStore.getState().setIds(data.map((p) => p.id)); }).catch(() => setItems([]));
+  }, []);
 
-    fetchWishlist();
-  }, [setItems]);
+  const remove = async (id) => {
+    await wishlistAPI.remove(id);
+    const next = items.filter((p) => p.id !== id);
+    setItems(next);
+    useWishlistStore.getState().setIds(next.map((p) => p.id));
+    toast('Removed from your wishlist');
+  };
 
-  if (items.length === 0) {
-    return (
-      <div className="max-w-7xl mx-auto px-4 py-12 text-center">
-        <h1 className="text-3xl font-bold mb-4">Your Wishlist is Empty</h1>
-        <p className="text-gray-600 mb-6">Add items you love to your wishlist</p>
-        <button
-          onClick={() => navigate('/products')}
-          className="btn btn-primary"
-        >
-          Continue Shopping
-        </button>
-      </div>
-    );
-  }
-
+  if (!items) return <Spinner />;
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <button
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-blue-600 hover:text-blue-800 mb-6"
-      >
-        <ArrowLeft size={20} />
-        Back
-      </button>
-
-      <h1 className="text-3xl font-bold mb-8">My Wishlist ({items.length})</h1>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {items.map((product) => (
-          <div key={product.id} className="card overflow-hidden relative">
-            <ProductCard product={product} />
-            <button
-              onClick={() => removeItem(product.id)}
-              className="absolute top-14 left-3 bg-red-600 text-white p-2 rounded-full hover:bg-red-700"
-            >
-              <Trash2 size={18} />
-            </button>
-          </div>
-        ))}
-      </div>
+    <div className="mx-auto max-w-5xl px-4 py-4">
+      {items.length === 0 ? (
+        <Empty icon={Heart} title="Your wishlist is empty" text="Tap the heart on any product to save it here." action={<Link to="/products" className="btn-primary">Explore products</Link>} />
+      ) : (
+        <div className="panel">
+          <p className="border-b px-5 py-3 font-semibold">My Wishlist ({items.length})</p>
+          {items.map((p) => (
+            <div key={p.id} className="flex gap-4 border-b px-5 py-4 last:border-0">
+              <Link to={`/product/${p.id}`}><Img src={img(p.image, 140)} alt={p.name} className={`h-20 w-20 rounded object-cover ${p.stock === 0 ? 'grayscale' : ''}`} /></Link>
+              <div className="flex-1 space-y-1">
+                <Link to={`/product/${p.id}`} className="text-sm font-medium hover:text-brand-700">{p.name}</Link>
+                <Rating value={p.rating} count={p.rating_count} small />
+                <Price price={p.price} mrp={p.mrp} />
+                <StockNote stock={p.stock} />
+              </div>
+              <div className="flex flex-col items-end justify-between">
+                <button onClick={() => remove(p.id)} aria-label="Remove from wishlist" className="text-slate-400 hover:text-red-600"><Trash2 size={18} /></button>
+                <button disabled={p.stock === 0} onClick={() => goToCart(p.id)} className="btn-primary px-3 py-1.5 text-xs">Move to cart</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
