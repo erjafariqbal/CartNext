@@ -29,7 +29,7 @@ router.get('/', authenticateToken, (req, res) => {
 });
 
 // Add to wishlist
-router.post('/add', authenticateToken, (req, res) => {
+router.post('/add', authenticateToken, async (req, res) => {
   try {
     const { productId } = req.body;
 

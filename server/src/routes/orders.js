@@ -53,7 +53,7 @@ router.get('/:orderId', authenticateToken, (req, res) => {
 });
 
 // Create order from cart
-router.post('/create', authenticateToken, (req, res) => {
+router.post('/create', authenticateToken, async (req, res) => {
   try {
     const { shippingAddress, paymentMethod } = req.body;
 

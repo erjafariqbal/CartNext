@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { useAuthStore } from './store.js';
-import { authAPI } from './api.js';
+import { useAuthStore, useCartStore, useWishlistStore } from './store.js';
+import { authAPI, cartAPI, wishlistAPI } from './api.js';
 
 // Layout
 import Header from './components/Header';
@@ -39,6 +39,16 @@ export default function App() {
         });
     }
   }, [token, setUser]);
+
+  useEffect(() => {
+    if (!token) return;
+    cartAPI.getCart()
+      .then(({ data }) => useCartStore.getState().setItems(data.items, data.total))
+      .catch(() => {});
+    wishlistAPI.getWishlist()
+      .then(({ data }) => useWishlistStore.getState().setItems(data.items))
+      .catch(() => {});
+  }, [token]);
 
   return (
     <Router>

@@ -1,5 +1,6 @@
 import express from 'express';
 import { db } from '../db.js';
+import { v4 as uuidv4 } from 'uuid';
 
 const router = express.Router();
 
@@ -123,7 +124,7 @@ router.get('/:id', (req, res) => {
 });
 
 // Add review
-router.post('/:id/review', (req, res) => {
+router.post('/:id/review', async (req, res) => {
   try {
     const { userId, rating, comment } = req.body;
     const { id } = req.params;
@@ -132,7 +133,6 @@ router.post('/:id/review', (req, res) => {
       return res.status(400).json({ error: 'Invalid review data' });
     }
 
-    const { v4: uuidv4 } = await import('uuid');
     const reviewId = uuidv4();
 
     db.prepare(`

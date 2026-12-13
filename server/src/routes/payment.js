@@ -7,7 +7,7 @@ const router = express.Router();
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_demo_key');
 
 // Create payment intent
-router.post('/create-intent', authenticateToken, (req, res) => {
+router.post('/create-intent', authenticateToken, async (req, res) => {
   try {
     const { orderId, amount } = req.body;
 
@@ -51,7 +51,7 @@ router.post('/create-intent', authenticateToken, (req, res) => {
 });
 
 // Confirm payment
-router.post('/confirm', authenticateToken, (req, res) => {
+router.post('/confirm', authenticateToken, async (req, res) => {
   try {
     const { orderId, paymentIntentId } = req.body;
 

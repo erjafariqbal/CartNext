@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { wishlistAPI } from './api.js';
 
 export const useAuthStore = create((set) => ({
   user: null,
@@ -9,6 +10,8 @@ export const useAuthStore = create((set) => ({
   },
   logout: () => {
     localStorage.removeItem('token');
+    useCartStore.getState().clearCart();
+    useWishlistStore.getState().setItems([]);
     set({ token: null, user: null });
   },
   setUser: (user) => set({ user }),
@@ -63,11 +66,13 @@ export const useWishlistStore = create((set, get) => ({
     const { items } = get();
     if (!items.find(item => item.id === product.id)) {
       set({ items: [...items, product] });
+      wishlistAPI.addToWishlist(product.id).catch(() => set({ items }));
     }
   },
   removeItem: (productId) => {
     const { items } = get();
     set({ items: items.filter(item => item.id !== productId) });
+    wishlistAPI.removeFromWishlist(productId).catch(() => set({ items }));
   },
 }));
 

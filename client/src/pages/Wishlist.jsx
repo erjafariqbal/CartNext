@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, ArrowLeft, ShoppingCart } from 'lucide-react';
-import { wishlistAPI, cartAPI } from '../api.js';
-import { useWishlistStore, useCartStore } from '../store.js';
+import { Trash2, ArrowLeft } from 'lucide-react';
+import { wishlistAPI } from '../api.js';
+import { useWishlistStore } from '../store.js';
 import ProductCard from '../components/ProductCard';
 
 export default function Wishlist() {
@@ -21,24 +21,6 @@ export default function Wishlist() {
 
     fetchWishlist();
   }, [setItems]);
-
-  const handleRemove = async (productId) => {
-    try {
-      await wishlistAPI.removeFromWishlist(productId);
-      removeItem(productId);
-    } catch (error) {
-      alert('Failed to remove from wishlist');
-    }
-  };
-
-  const handleAddToCart = async (product) => {
-    try {
-      await cartAPI.addToCart(product.id, 1);
-      alert('Added to cart!');
-    } catch (error) {
-      alert('Failed to add to cart');
-    }
-  };
 
   if (items.length === 0) {
     return (
@@ -72,17 +54,10 @@ export default function Wishlist() {
           <div key={product.id} className="card overflow-hidden relative">
             <ProductCard product={product} />
             <button
-              onClick={() => handleRemove(product.id)}
-              className="absolute top-3 right-3 bg-red-600 text-white p-2 rounded-full hover:bg-red-700"
+              onClick={() => removeItem(product.id)}
+              className="absolute top-14 left-3 bg-red-600 text-white p-2 rounded-full hover:bg-red-700"
             >
               <Trash2 size={18} />
-            </button>
-            <button
-              onClick={() => handleAddToCart(product)}
-              className="w-full px-4 py-2 bg-blue-600 text-white hover:bg-blue-700 flex items-center justify-center gap-2 mt-2"
-            >
-              <ShoppingCart size={18} />
-              Add to Cart
             </button>
           </div>
         ))}

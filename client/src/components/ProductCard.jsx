@@ -1,14 +1,20 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Heart, ShoppingCart, Star } from 'lucide-react';
-import { useWishlistStore } from '../store.js';
+import { useAuthStore, useWishlistStore } from '../store.js';
+import useShop from '../useShop.js';
 
 export default function ProductCard({ product }) {
   const { isInWishlist, addItem, removeItem } = useWishlistStore();
   const inWishlist = isInWishlist(product.id);
+  const token = useAuthStore((state) => state.token);
+  const navigate = useNavigate();
+  const { goToCart, buyNow } = useShop();
 
   const handleWishlistToggle = (e) => {
     e.preventDefault();
-    if (inWishlist) {
+    if (!token) {
+      navigate('/login');
+    } else if (inWishlist) {
       removeItem(product.id);
     } else {
       addItem(product);
@@ -63,10 +69,21 @@ export default function ProductCard({ product }) {
               </span>
             )}
           </div>
-          <button className="w-full btn btn-primary flex items-center justify-center gap-2">
-            <ShoppingCart size={18} />
-            Add to Cart
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={(e) => { e.preventDefault(); goToCart(product.id); }}
+              className="flex-1 btn btn-outline flex items-center justify-center gap-2 px-2"
+            >
+              <ShoppingCart size={18} />
+              Add to Cart
+            </button>
+            <button
+              onClick={(e) => { e.preventDefault(); buyNow(product.id); }}
+              className="flex-1 btn btn-primary px-2"
+            >
+              Buy Now
+            </button>
+          </div>
         </div>
       </div>
     </Link>

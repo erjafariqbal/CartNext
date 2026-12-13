@@ -28,7 +28,7 @@ router.get('/', authenticateToken, (req, res) => {
 });
 
 // Add to cart
-router.post('/add', authenticateToken, (req, res) => {
+router.post('/add', authenticateToken, async (req, res) => {
   try {
     const { productId, quantity = 1 } = req.body;
 

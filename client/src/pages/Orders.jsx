@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ordersAPI } from '../api.js';
-import { ChevronRight } from 'lucide-react';
 
 export default function Orders() {
   const [orders, setOrders] = useState([]);
@@ -44,11 +43,7 @@ export default function Orders() {
 
       <div className="space-y-4">
         {orders.map((order) => (
-          <Link
-            key={order.id}
-            to={`/orders/${order.id}`}
-            className="card p-6 hover:shadow-lg cursor-pointer"
-          >
+          <div key={order.id} className="card p-6">
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-sm text-gray-600">Order ID: {order.id}</p>
@@ -70,17 +65,18 @@ export default function Orders() {
                   </span>
                 </div>
               </div>
-              <ChevronRight size={24} className="text-gray-400" />
             </div>
 
             {order.items && order.items.length > 0 && (
               <div className="mt-4 pt-4 border-t">
-                <p className="text-sm text-gray-600">
-                  {order.items.length} item{order.items.length !== 1 ? 's' : ''}
-                </p>
+                {order.items.map((item) => (
+                  <p key={item.id} className="text-sm text-gray-600">
+                    {item.name} × {item.quantity}
+                  </p>
+                ))}
               </div>
             )}
-          </Link>
+          </div>
         ))}
       </div>
     </div>

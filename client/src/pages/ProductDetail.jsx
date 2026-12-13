@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Star, Heart, ShoppingCart } from 'lucide-react';
-import { productsAPI, cartAPI } from '../api.js';
-import { useAuthStore, useCartStore, useWishlistStore } from '../store.js';
+import { productsAPI } from '../api.js';
+import useShop from '../useShop.js';
+import { useAuthStore, useWishlistStore } from '../store.js';
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -12,6 +13,7 @@ export default function ProductDetail() {
   const [quantity, setQuantity] = useState(1);
   const [addingToCart, setAddingToCart] = useState(false);
   const token = useAuthStore((state) => state.token);
+  const { goToCart, buyNow } = useShop();
   const { isInWishlist, addItem: addToWishlist, removeItem: removeFromWishlist } = useWishlistStore();
 
   useEffect(() => {
@@ -30,25 +32,15 @@ export default function ProductDetail() {
   }, [id]);
 
   const handleAddToCart = async () => {
-    if (!token) {
-      navigate('/login');
-      return;
-    }
-
     setAddingToCart(true);
-    try {
-      await cartAPI.addToCart(product.id, quantity);
-      alert('Added to cart!');
-      setQuantity(1);
-    } catch (error) {
-      alert('Failed to add to cart');
-    } finally {
-      setAddingToCart(false);
-    }
+    await goToCart(product.id, quantity);
+    setAddingToCart(false);
   };
 
   const handleWishlistToggle = () => {
-    if (isInWishlist(product.id)) {
+    if (!token) {
+      navigate('/login');
+    } else if (isInWishlist(product.id)) {
       removeFromWishlist(product.id);
     } else {
       addToWishlist(product);
@@ -163,6 +155,13 @@ export default function ProductDetail() {
               >
                 <ShoppingCart size={20} />
                 {addingToCart ? 'Adding...' : 'Add to Cart'}
+              </button>
+              <button
+                onClick={() => buyNow(product.id, quantity)}
+                disabled={product.stock === 0}
+                className="flex-1 btn bg-amber-500 text-white hover:bg-amber-600 disabled:opacity-50"
+              >
+                Buy Now
               </button>
               <button
                 onClick={handleWishlistToggle}
