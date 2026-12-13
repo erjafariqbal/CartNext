@@ -163,7 +163,7 @@ export default function Checkout() {
               <input type="radio" name="pay" disabled={!cashfreeEnabled} checked={method === 'CASHFREE'} onChange={() => setMethod('CASHFREE')} className="mt-1 accent-brand-600" />
               <div>
                 <p className="flex items-center gap-2 font-semibold"><CreditCard size={16} /> UPI, Cards, Net Banking, Wallets <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">CASHFREE SANDBOX</span></p>
-                <p className="mt-1 text-slate-500">{cashfreeEnabled ? 'Opens the Cashfree test checkout. Use Cashfree test cards or test UPI IDs; no real money moves.' : 'Not set up: add your Cashfree sandbox keys to server/.env and restart the API.'}</p>
+                <p className="mt-1 text-slate-500">{cashfreeEnabled ? 'Opens the Cashfree test checkout. Use Cashfree test cards or test UPI IDs; no real money moves.' : 'Coming soon: online payment is switched off on this store for now.'}</p>
               </div>
             </label>
             <label className="flex cursor-pointer gap-3 px-5 py-4">

@@ -15,3 +15,7 @@ build/
 
 # Local SQLite database
 server/data/
+
+# Cloudflare local secrets and state
+.dev.vars
+.wrangler/

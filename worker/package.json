@@ -1,0 +1,26 @@
+{
+  "name": "cartnest-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed:build": "node scripts/build-seed.mjs",
+    "db:local": "npm run seed:build && wrangler d1 migrations apply cartnest-db --local && wrangler d1 execute cartnest-db --local --file=seed/demo-user.sql",
+    "db:remote": "npm run seed:build && wrangler d1 migrations apply cartnest-db --remote",
+    "build:client": "npm --prefix ../client run build",
+    "dev": "wrangler dev --port 8787",
+    "preview": "npm run build:client && wrangler dev --port 8787",
+    "deploy": "npm run build:client && wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^5.0.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261208.1": true
+  }
+}

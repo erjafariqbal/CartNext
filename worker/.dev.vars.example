@@ -1,0 +1,7 @@
+# Local secrets for `wrangler dev`. Copy to worker/.dev.vars and fill in. Never commit .dev.vars.
+# Generate JWT_SECRET: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+JWT_SECRET=
+# Cashfree sandbox keys (only used when CASHFREE_ENABLED is "true")
+CASHFREE_APP_ID=
+CASHFREE_SECRET_KEY=
+# CASHFREE_ENABLED=true

@@ -1,6 +1,7 @@
 # CartNest: Local Setup (test store with Cashfree sandbox)
 
 A demo marketplace for testing: React (Vite) website and an Express API with a SQLite database.
+This file describes the original Express API in `server/`. The Cloudflare version (`worker/`) has the same features and is now the default API for the website: see `DEPLOY.md` to run and deploy it.
 This file describes what runs today. `README.md` and `QUICKSTART.md` are older; where they differ, follow this file.
 
 ## 1. Requirements

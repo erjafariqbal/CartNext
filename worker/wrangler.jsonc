@@ -1,0 +1,40 @@
+// Cloudflare config for CartNest: one Worker serves the React site and the /api routes.
+// Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cartnest",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+
+  // The built website (npm run build:client). Unknown paths fall back to index.html for React Router;
+  // /api/* always goes to the Worker code.
+  "assets": {
+    "directory": "../client/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Database. `database_id` is filled in after `npx wrangler d1 create cartnest-db` (see DEPLOY.md).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cartnest-db",
+      "database_id": "REPLACE_WITH_ID_FROM_wrangler_d1_create",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Every 5 minutes: fail orders whose online payment window passed and return their stock.
+  "triggers": { "crons": ["*/5 * * * *"] },
+
+  // Plain settings (not secret). Secrets go in with `npx wrangler secret put NAME` (online)
+  // or in worker/.dev.vars (local): JWT_SECRET, CASHFREE_APP_ID, CASHFREE_SECRET_KEY.
+  "vars": {
+    "COD_ENABLED": "true",
+    // Cashfree is off until you add sandbox keys as secrets and set this to "true".
+    "CASHFREE_ENABLED": "false",
+    "CASHFREE_ENV": "sandbox",
+    "CASHFREE_API_VERSION": "2026-01-01"
+  }
+}
