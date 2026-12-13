@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 export default function Footer() {
   return (
     <footer className="mt-10 bg-slate-900 text-slate-300">
+      <div className="h-1 bg-brand-bright" />
       <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-4">
         <div>
           <p className="text-lg font-extrabold text-white">Cart<span className="text-coral-400">Nest</span></p>

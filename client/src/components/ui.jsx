@@ -6,7 +6,7 @@ export function Rating({ value, count, small }) {
   const tone = value >= 4 ? 'bg-green-600' : value >= 3 ? 'bg-amber-500' : 'bg-red-500';
   return (
     <span className="inline-flex items-center gap-2">
-      <span className={`inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-xs font-semibold text-white ${tone}`}>
+      <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold text-white ${tone}`}>
         {Number(value).toFixed(1)} <Star size={small ? 10 : 12} fill="currentColor" />
       </span>
       {count !== undefined && <span className="text-xs text-slate-500">({Number(count).toLocaleString('en-IN')})</span>}
@@ -18,7 +18,7 @@ export function Price({ price, mrp, large }) {
   const off = Math.round(((mrp - price) / mrp) * 100);
   return (
     <div className="flex flex-wrap items-baseline gap-2">
-      <span className={`font-semibold text-slate-900 ${large ? 'text-3xl' : 'text-lg'}`}>{inr(price)}</span>
+      <span className={`font-extrabold text-slate-900 ${large ? 'text-3xl' : 'text-lg'}`}>{inr(price)}</span>
       {mrp > price && <span className={`text-slate-400 line-through ${large ? 'text-base' : 'text-sm'}`}>{inr(mrp)}</span>}
       {off > 0 && <span className={`font-semibold text-green-700 ${large ? 'text-base' : 'text-sm'}`}>{off}% off</span>}
     </div>
@@ -33,7 +33,7 @@ export function StockNote({ stock }) {
 
 export function Assured() {
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
+    <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
       <ShieldCheck size={12} /> Nest Assured
     </span>
   );
