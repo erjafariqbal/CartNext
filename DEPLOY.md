@@ -68,14 +68,19 @@ npm run deploy
 
 Wrangler prints the address, e.g. `https://cartnest.<your-subdomain>.workers.dev`.
 
-## 3. Later deploys
+## 3. Later deploys: automatic from GitHub
 
-```bash
-cd worker
-npm run deploy
-```
+The Worker is connected to `erjafariqbal/CartNext` (Workers Builds). Every push to `main` builds and deploys:
 
-If you added a migration file in `worker/migrations/`, run `npm run db:remote` first.
+1. Make a branch for the feature: `git checkout -b feature/<name>`
+2. Code and test locally (`cd worker && npm run preview`), then commit and push the branch.
+3. Merge it into `main` (a pull request on GitHub, or `git checkout main && git merge feature/<name> && git push`).
+4. Cloudflare deploys `main` within a few minutes. Watch it under Workers & Pages > cartnest > Deployments.
+
+The build runs `npm run ci:deploy` in `worker/`: installs the website's packages, builds it, applies any new database migrations, then deploys.
+Branches other than `main` get a preview build with its own link, which uses the same live database.
+
+Manual deploy from your machine still works: `cd worker && npm run deploy`.
 
 ## 4. Turn on Cashfree (sandbox) later
 

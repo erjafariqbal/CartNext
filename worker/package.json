@@ -10,7 +10,8 @@
     "build:client": "npm --prefix ../client run build",
     "dev": "wrangler dev --port 8787",
     "preview": "npm run build:client && wrangler dev --port 8787",
-    "deploy": "npm run build:client && wrangler deploy"
+    "deploy": "npm run build:client && wrangler deploy",
+    "ci:deploy": "npm --prefix ../client ci --no-audit --no-fund && npm run build:client && wrangler d1 migrations apply cartnest-db --remote && wrangler deploy"
   },
   "dependencies": {
     "hono": "^5.0.2",
