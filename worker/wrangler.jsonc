@@ -20,7 +20,7 @@
     {
       "binding": "DB",
       "database_name": "cartnest-db",
-      "database_id": "REPLACE_WITH_ID_FROM_wrangler_d1_create",
+      "database_id": "17379a2a-867e-4f8d-a893-237f8d4941be",
       "migrations_dir": "migrations"
     }
   ],

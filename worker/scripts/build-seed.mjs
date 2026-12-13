@@ -24,7 +24,8 @@ out.push(`INSERT INTO reviews (product_id, author, rating, title, body, is_sampl
 fs.writeFileSync(new URL('migrations/0002_catalog.sql', root), out.join('\n\n') + '\n');
 
 // Same format as src/services/password.js: pbkdf2$sha256$<iterations>$<salt b64>$<hash b64>
-const salt = crypto.randomBytes(16);
+// Fixed salt so re-running the build doesn't change the file (the demo password is public anyway).
+const salt = Buffer.from('cartnest-demo-salt');
 const hash = crypto.pbkdf2Sync('Demo@1234', salt, 100000, 32, 'sha256');
 const demo = `pbkdf2$sha256$100000$${salt.toString('base64')}$${hash.toString('base64')}`;
 fs.writeFileSync(new URL('seed/demo-user.sql', root),
